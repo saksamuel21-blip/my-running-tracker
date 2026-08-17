@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StrideLog - Personal Running Tracker</title>
+    <!-- Tailwind CSS for modern, clean styling -->
+    <script src="https://jsdelivr.net"></script>
+    <style>
+        /* Custom smooth transitions */
+        .transition-all { transition: all 0.3s ease; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 font-sans min-h-screen">
+
+    <!-- Navigation Bar -->
+    <nav class="bg-slate-800 border-b border-slate-700 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex justify-between items-center">
+            <div class="flex items-center space-x-2">
+                <span class="text-2xl">🏃‍♂️</span>
+                <span class="text-xl font-bold tracking-tight bg-gradient-to-r from-orange-400 to-red-500 bg-clip-text text-transparent">StrideLog</span>
+            </div>
+            <div class="text-sm text-slate-400 bg-slate-900 px-3 py-1 rounded-full border border-slate-700">
+                Local Storage Active
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content Container -->
+    <main class="max-w-6xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-3 gap-8">
+        
+        <!-- Left & Middle Columns: Stats & Log Form -->
+        <div class="lg:col-span-2 space-y-8">
+            
+            <!-- Dashboard Stats Cards -->
+            <section class="grid grid-cols-3 gap-4">
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                    <p class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Total Distance</p>
+                    <p id="totalDistance" class="text-2xl sm:text-3xl font-bold text-orange-400 mt-1">0.00</p>
+                    <p class="text-xs text-slate-500 mt-0.5">miles</p>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                    <p class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Total Runs</p>
+                    <p id="totalRuns" class="text-2xl sm:text-3xl font-bold text-emerald-400 mt-1">0</p>
+                    <p class="text-xs text-slate-500 mt-0.5">sessions</p>
+                </div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700 text-center">
+                    <p class="text-xs text-slate-400 uppercase font-semibold tracking-wider">Avg. Pace</p>
+                    <p id="avgPace" class="text-2xl sm:text-3xl font-bold text-blue-400 mt-1">0:00</p>
+                    <p class="text-xs text-slate-500 mt-0.5">/ mile</p>
+                </div>
+            </section>
+
+            <!-- Form to Log a New Run -->
+            <section class="bg-slate-800 p-6 rounded-xl border border-slate-700 shadow-xl">
+                <h2 class="text-xl font-bold mb-4 flex items-center gap-2">
+                    <span>📝</span> Log a New Run
+                </h2>
+                <form id="runForm" class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Date</label>
+                        <input type="date" id="runDate" required 
+                               class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Distance (miles)</label>
+                        <input type="number" id="runDistance" step="0.01" min="0.01" placeholder="3.1" required 
+                               class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-orange-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-400 uppercase mb-1">Duration (minutes)</label>
+                        <input type="number" id="runDuration" step="1" min="1" placeholder="25" required 
+                               class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-slate-200 focus:outline-none focus:border-orange-500">
+                    </div>
+                    <div class="sm:col-span-3 mt-2">
+                        <button type="submit" 
+                                class="w-full bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white font-bold py-2.5 px-4 rounded-lg transition-all shadow-lg cursor-pointer">
+                            Add Run to Log
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Interactive Running Tips Box -->
+            <section class="bg-gradient-to-br from-slate-800 to-slate-850 p-6 rounded-xl border border-slate-700">
+                <h3 class="font-bold text-lg mb-2 text-orange-400">💡 Quick Running Tip</h3>
+                <p id="tipText" class="text-sm text-slate-300 italic">"Consistency is key. It is better to run 1 mile three times a week than 3 miles once a week."</p>
+                <button onclick="generateTip()" class="mt-3 text-xs text-slate-400 hover:text-slate-200 underline cursor-pointer">Next Tip →</button>
+            </section>
+
+        </div>
+
+        <!-- Right Column: History & Past Runs -->
+        <div class="lg:col-span-1">
+            <section class="bg-slate-800 p-6 rounded-xl border border-slate-700 h-full flex flex-col">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold flex items-center gap-2">
+                        <span>📊</span> History
+                    </h2>
+                    <button onclick="clearAllRuns()" class="text-xs text-red-400 hover:text-red-300 font-medium cursor-pointer">
+                        Clear All
+                    </button>
+                </div>
+                
+                <!-- Container for list elements -->
+                <div id="runList" class="space-y-3 overflow-y-auto max-h-[450px] flex-1 pr-1">
+                    <!-- Dynamic runs inject here via JS -->
+                    <p id="emptyState" class="text-sm text-slate-500 text-center py-8">No runs logged yet. Start tracking above!</p>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+    <!-- Core App Functionality (JavaScript) -->
+    <script>
+        // Array to hold running datasets
+        let runs = [];
+
+        // App Initialization
+        window.addEventListener('DOMContentLoaded', () => {
+            // Set input date default to today
+            document.getElementById('runDate').valueAsDate = new Date();
+            
+            // Load saved data from browser local storage so user data persists
+            const savedRuns = localStorage.getItem('strideLog_runs');
+            if (savedRuns) {
+                runs = JSON.parse(savedRuns);
+                updateUI();
+            }
+        });
+
+        // Form Submit Handler
+        document.getElementById('runForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+
+            const dateValue = document.getElementById('runDate').value;
+            const distanceValue = parseFloat(document.getElementById('runDistance').value);
+            const durationValue = parseInt(document.getElementById('runDuration').value);
+
+            // Create run object
+            const newRun = {
+                id: Date.now(),
+                date: dateValue,
+                distance: distanceValue,
+                duration: durationValue
+            };
+
+            // Add to array, sort chronologically by date descending
+            runs.unshift(newRun);
+            runs.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            // Save and re-render UI
+            saveData();
+            updateUI();
+
+            // Reset inputs except date
+            document.getElementById('runDistance').value = '';
+            document.getElementById('runDuration').value = '';
+        });
+
+        // Delete Individual Run Handler
+        function deleteRun(id) {
+            runs = runs.filter(run => run.id !== id);
+            saveData();
+            updateUI();
+        }
+
+        // Wipe Data Clean Handler
+        function clearAllRuns() {
+            if(confirm("Are you sure you want to delete your entire running history?")) {
+                runs = [];
+                saveData();
+                updateUI();
+            }
+        }
+
+        // Sync Array data to Browser Storage
+        function saveData() {
+            localStorage.setItem('strideLog_runs', JSON.stringify(runs));
+        }
+
+        // Math Calculations & View Renderer
+        function updateUI() {
+            const runList = document.getElementById('runList');
+            const emptyState = document.getElementById('emptyState');
+            
+            // Clear prior dynamic list contents
+            runList.innerHTML = '';
+
+            if (runs.length === 0) {
+                runList.appendChild(emptyState);
+                document.getElementById('totalDistance').innerText = '0.00';
+                document.getElementById('totalRuns').innerText = '0';
+                document.getElementById('avgPace').innerText = '0:00';
+                return;
+            }
+
+            let totalDistance = 0;
+            let totalDuration = 0;
+
+            // Generate HTML lists and running sum tallies
+            runs.forEach(run => {
+                totalDistance += run.distance;
+                totalDuration += run.duration;
+
+                // Format friendly Date representation
+                const dateOptions = { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' };
